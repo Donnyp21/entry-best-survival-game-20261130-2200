@@ -64,6 +64,22 @@ function pineTree(ctx, x, y, scale, shake, seed) {
     ctx.lineTo(w / 2, top + 18 * scale);
     ctx.closePath(); ctx.fill();
   }
+  // Chop flash — a sharp yellow-white starburst at the trunk while the tree
+  // shakes, so a hit pops even on a small thumbnail.
+  if (shake > 0) {
+    const a = Math.min(1, shake / 0.25);
+    ctx.fillStyle = `rgba(255,210,60,${0.35 * a})`;
+    ctx.beginPath(); ctx.arc(0, -8 * scale, 18 * scale, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = `rgba(255,250,220,${0.95 * a})`;
+    ctx.lineWidth = 3 * scale;
+    ctx.lineCap = 'round';
+    for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
+      ctx.beginPath();
+      ctx.moveTo(dx * 4 * scale, -8 * scale + dy * 4 * scale);
+      ctx.lineTo(dx * 12 * scale, -8 * scale + dy * 12 * scale);
+      ctx.stroke();
+    }
+  }
   ctx.fillStyle = '#e8b23c';
   for (let i = 0; i < 3; i += 1) {
     const a = seed * 20 + i * 2.1;
@@ -126,10 +142,17 @@ function houndShape(ctx, x, y, faceAng, flash, seed, t) {
   ctx.beginPath(); ctx.arc(24, 0, 11, 0, Math.PI * 2); ctx.fill(); // head
   ctx.beginPath(); ctx.moveTo(18, -9); ctx.lineTo(22, -20); ctx.lineTo(27, -8); ctx.closePath(); ctx.fill(); // ear
   ctx.beginPath(); ctx.moveTo(24, -8); ctx.lineTo(29, -19); ctx.lineTo(33, -7); ctx.closePath(); ctx.fill();
-  // Glowing eyes — the first thing you see of them in the dark.
-  ctx.fillStyle = '#ff4d4d';
-  ctx.beginPath(); ctx.arc(28, -4, 2.6, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.arc(28, 4, 2.6, 0, Math.PI * 2); ctx.fill();
+  // Glowing eyes — the first thing you see of them in the dark. A halo plus a
+  // hot core, so they read at contact-sheet size, not just full screen.
+  ctx.fillStyle = 'rgba(255,77,77,0.35)';
+  ctx.beginPath(); ctx.arc(28, -4, 7, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(28, 4, 7, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ff2d2d';
+  ctx.beginPath(); ctx.arc(28, -4, 3.4, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(28, 4, 3.4, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ffd23c';
+  ctx.beginPath(); ctx.arc(28, -4, 1.4, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(28, 4, 1.4, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#241d3a';
   ctx.beginPath(); ctx.ellipse(14, -8, 3, 7, 0.4, 0, Math.PI * 2); ctx.fill(); // legs
   ctx.beginPath(); ctx.ellipse(14, 8, 3, 7, -0.4, 0, Math.PI * 2); ctx.fill();
@@ -473,6 +496,20 @@ function drawHud(ctx, s, t) {
   ctx.font = 'italic 14px Georgia, serif';
   ctx.fillStyle = '#ffe9a8';
   ctx.fillText(objectiveOf(s), VIEW_W / 2, 78);
+
+  // First-ten-seconds control hint, so a new player reads the loop at a
+  // glance without consulting the README. Day 1 starts at time 0.08, so the
+  // window is the first 10 seconds of play; staged shots all sit later.
+  if (s.day === 1 && s.time < 0.08 + 10 / DAY_SECONDS && !s.over) {
+    const hint = 'WASD to move · Click to gather · 1-3 to craft';
+    ctx.font = 'bold 15px Georgia, serif';
+    const w = ctx.measureText(hint).width + 28;
+    ctx.fillStyle = 'rgba(10,14,10,0.6)';
+    ctx.fillRect(VIEW_W / 2 - w / 2, VIEW_H - 130, w, 30);
+    ctx.fillStyle = '#fff3cf';
+    ctx.textAlign = 'center';
+    ctx.fillText(hint, VIEW_W / 2, VIEW_H - 110);
+  }
 
   // A message, when one is live.
   if (s.messageT > 0) {
